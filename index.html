@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>9 НУШ: Тривимірна графіка та 3D-моделювання в TinkerCad</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', Tahoma, sans-serif; }
+  :root{
+    --violet1:#6a11cb; --violet2:#2575fc;
+    --yellow1:#f9d423; --yellow2:#ff9a3c;
+    --bg:#f5f3ff; --text:#2d1b4e; --card:rgba(255,255,255,0.92);
+  }
+  body{
+    min-height:100vh;
+    background: linear-gradient(135deg,#6a11cb 0%,#2575fc 50%,#f9d423 100%);
+    background-attachment: fixed;
+    color:var(--text);
+    padding-bottom:40px;
+  }
+  header{
+    position:sticky; top:0; z-index:100;
+    background: linear-gradient(90deg, rgba(106,17,203,0.95), rgba(249,212,35,0.95));
+    backdrop-filter: blur(10px);
+    padding:12px 16px;
+    box-shadow:0 4px 20px rgba(0,0,0,0.2);
+    display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;
+  }
+  header h1{
+    color:#fff; font-size:1.05rem; font-weight:700;
+    text-shadow:0 2px 4px rgba(0,0,0,0.3);
+    display:flex; align-items:center; gap:8px;
+  }
+  header h1::before{
+    content:"🎓"; font-size:1.4rem;
+  }
+  .teacher{
+    background:rgba(255,255,255,0.25);
+    color:#fff; padding:6px 12px; border-radius:20px;
+    font-size:0.85rem; font-weight:600;
+    border:1px solid rgba(255,255,255,0.4);
+  }
+  main{ max-width:960px; margin:20px auto; padding:0 12px; }
+  .screen{ display:none; animation:fadeIn 0.5s ease; }
+  .screen.active{ display:block; }
+  @keyframes fadeIn{ from{opacity:0; transform:translateY(10px);} to{opacity:1; transform:translateY(0);} }
+  .card{
+    background:var(--card);
+    border-radius:20px;
+    padding:24px;
+    margin-bottom:16px;
+    box-shadow:0 10px 30px rgba(106,17,203,0.2);
+    border:1px solid rgba(255,255,255,0.5);
+  }
+  .card h2{
+    background: linear-gradient(90deg,var(--violet1),var(--yellow1));
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    background-clip:text;
+    font-size:1.6rem; margin-bottom:16px;
+  }
+  .card h3{
+    color:var(--violet1); margin:16px 0 10px; font-size:1.2rem;
+    border-left:4px solid var(--yellow1); padding-left:10px;
+  }
+  .card p{ line-height:1.7; margin-bottom:10px; text-align:justify; }
+  .card ul, .card ol{ margin:10px 0 10px 24px; line-height:1.7; }
+  .card li{ margin-bottom:6px; }
+  input[type=text], input[type=number], select, textarea{
+    width:100%; padding:12px 14px; border:2px solid #e0d4ff;
+    border-radius:12px; font-size:1rem; margin:6px 0;
+    background:#fff; transition:all 0.3s;
+  }
+  input:focus, select:focus, textarea:focus{
+    outline:none; border-color:var(--violet1);
+    box-shadow:0 0 0 3px rgba(106,17,203,0.15);
+  }
+  label{ font-weight:600; color:var(--violet1); display:block; margin-top:10px; }
+  .btn{
+    background: linear-gradient(90deg,var(--violet1),var(--violet2));
+    color:#fff; border:none; padding:14px 24px;
+    border-radius:30px; font-size:1rem; font-weight:600;
+    cursor:pointer; transition:all 0.3s;
+    box-shadow:0 4px 15px rgba(106,17,203,0.4);
+    margin:6px 4px;
+  }
+  .btn:hover{ transform:translateY(-2px); box-shadow:0 6px 20px rgba(106,17,203,0.5); }
+  .btn:active{ transform:translateY(0); }
+  .btn-yellow{
+    background: linear-gradient(90deg,var(--yellow1),var(--yellow2));
+    color:var(--text);
+    box-shadow:0 4px 15px rgba(249,212,35,0.5);
+  }
+  .btn-small{ padding:8px 16px; font-size:0.9rem; }
+  .menu-grid{
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:14px; margin-top:16px;
+  }
+  .menu-item{
+    background: linear-gradient(135deg,#fff, #f5f3ff);
+    border:2px solid transparent;
+    border-radius:16px; padding:18px;
+    cursor:pointer; transition:all 0.3s;
+    text-align:center;
+    box-shadow:0 4px 12px rgba(106,17,203,0.15);
+  }
+  .menu-item:hover{
+    border-color:var(--yellow1);
+    transform:translateY(-4px);
+    box-shadow:0 8px 20px rgba(106,17,203,0.25);
+  }
+  .menu-item .icon{ font-size:2.2rem; margin-bottom:8px; }
+  .menu-item .title{ font-weight:700; color:var(--violet1); font-size:1rem; }
+  .menu-item .desc{ font-size:0.85rem; color:#666; margin-top:4px; }
+  .info-box{
+    background: linear-gradient(135deg, rgba(249,212,35,0.15), rgba(255,154,60,0.15));
+    border-left:4px solid var(--yellow1);
+    padding:14px 16px; border-radius:10px; margin:14px 0;
+  }
+  .info-box strong{ color:var(--violet1); }
+  .tinker-box{
+    background: linear-gradient(135deg, rgba(106,17,203,0.1), rgba(37,117,252,0.1));
+    border-left:4px solid var(--violet1);
+    padding:14px 16px; border-radius:10px; margin:14px 0;
+  }
+  .tinker-box::before{
+    content:"🔧 TinkerCad:"; display:block;
+    font-weight:700; color:var(--violet1); margin-bottom:6px;
+  }
+  .svg-wrap{
+    text-align:center; margin:16px 0;
+    background: linear-gradient(135deg,#f5f3ff,#fff8e1);
+    padding:14px; border-radius:14px;
+  }
+  .svg-wrap svg{ max-width:100%; height:auto; }
+  .question{
+    background:#fff; border-radius:14px; padding:16px;
+    margin:12px 0; border:2px solid #e0d4ff;
+  }
+  .question .q-title{ font-weight:700; color:var(--violet1); margin-bottom:10px; }
+  .option{
+    display:block; padding:10px 14px; margin:6px 0;
+    background:#f5f3ff; border-radius:10px; cursor:pointer;
+    transition:all 0.2s; border:2px solid transparent;
+  }
+  .option:hover{ background:#ece4ff; }
+  .option input{ margin-right:10px; }
+  .option.selected{ background: linear-gradient(90deg,rgba(106,17,203,0.15),rgba(249,212,35,0.15)); border-color:var(--violet1); }
+  .option.correct{ background:linear-gradient(90deg,#d4edda,#c3e6cb); border-color:#28a745; }
+  .option.wrong{ background:linear-gradient(90deg,#f8d7da,#f5c6cb); border-color:#dc3545; }
+  .match-grid{
+    display:grid; grid-template-columns:1fr 1fr; gap:10px;
+  }
+  .match-col{ display:flex; flex-direction:column; gap:8px; }
+  .match-item{
+    padding:10px; background:#f5f3ff; border-radius:10px;
+    border:2px solid #e0d4ff; font-size:0.95rem;
+  }
+  .match-item.term{ background:linear-gradient(135deg,#fff,#f5f3ff); font-weight:600; color:var(--violet1); }
+  select.match-select{ font-size:0.9rem; padding:8px; }
+  .level-btns{ display:flex; gap:10px; flex-wrap:wrap; margin:12px 0; }
+  .level-btn{
+    flex:1; min-width:120px; padding:14px;
+    border:2px solid var(--violet1); border-radius:12px;
+    background:#fff; cursor:pointer; transition:all 0.3s;
+    text-align:center; font-weight:600;
+  }
+  .level-btn.active{
+    background: linear-gradient(90deg,var(--violet1),var(--violet2));
+    color:#fff; border-color:var(--violet1);
+  }
+  .result-box{
+    background: linear-gradient(135deg,var(--yellow1),var(--yellow2));
+    color:var(--text); padding:20px; border-radius:16px;
+    text-align:center; margin:16px 0;
+  }
+  .result-box .score{ font-size:2.5rem; font-weight:800; color:var(--violet1); }
+  .progress-bar{
+    height:8px; background:#e0d4ff; border-radius:4px; overflow:hidden; margin:10px 0;
+  }
+  .progress-fill{
+    height:100%; background: linear-gradient(90deg,var(--violet1),var(--yellow1));
+    transition:width 0.5s;
+  }
+  .back-btn{
+    background:rgba(255,255,255,0.3); color:#fff;
+    border:1px solid rgba(255,255,255,0.5);
+    padding:8px 16px; border-radius:20px; cursor:pointer;
+    font-size:0.9rem; margin-bottom:12px;
+  }
+  .back-btn:hover{ background:rgba(255,255,255,0.5); }
+  .badge{
+    display:inline-block; background:var(--yellow1); color:var(--text);
+    padding:4px 10px; border-radius:12px; font-size:0.8rem; font-weight:700;
+    margin-left:6px;
+  }
+  .student-info{
+    background: linear-gradient(135deg, rgba(255,255,255,0.9), rgba(249,212,35,0.2));
+    padding:10px 14px; border-radius:12px; margin-bottom:14px;
+    font-size:0.9rem; color:var(--violet1); font-weight:600;
+  }
+  @media (max-width:600px){
+    header h1{ font-size:0.9rem; }
+    .card{ padding:18px; }
+    .card h2{ font-size:1.3rem; }
+    .match-grid{ grid-template-columns:1fr; }
+  }
+  #pdfArea{ display:none; }
+  .print-section{ padding:20px; background:#fff; color:#000; }
+  .print-section h2{ color:#6a11cb; border-bottom:2px solid #f9d423; padding-bottom:6px; margin:14px 0 8px; }
+  .print-section p{ margin:6px 0; line-height:1.5; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>9 НУШ: Тривимірна графіка та 3D-моделювання в TinkerCad</h1>
+  <div class="teacher">Вчитель інформатики Потапова Ж.В.</div>
+</header>
+
+<main>
+
+<!-- ЕКРАН ВХОДУ -->
+<section id="screen-login" class="screen active">
+  <div class="card" style="text-align:center;">
+    <div style="font-size:3rem;">🎨🧊</div>
+    <h2>Ласкаво просимо до посібника!</h2>
+    <p>Перш ніж розпочати, введіть свої дані. Усі ваші відповіді та результати будуть збережені.</p>
+    <label for="studentName">Прізвище та ім'я учня:</label>
+    <input type="text" id="studentName" placeholder="Наприклад: Шевченко Тарас">
+    <label for="studentClass">Клас:</label>
+    <input type="text" id="studentClass" placeholder="Наприклад: 9-А">
+    <button class="btn" onclick="startApp()">🚀 Розпочати навчання</button>
+  </div>
+</section>
+
+<!-- ГОЛОВНЕ МЕНЮ -->
+<section id="screen-menu" class="screen">
+  <div class="student-info" id="studentBadge"></div>
+  <div class="card">
+    <h2>📚 Меню посібника</h2>
+    <p>Оберіть розділ для вивчення. Рекомендовано проходити послідовно.</p>
+    <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+    <div class="menu-grid">
+      <div class="menu-item" onclick="showSection('sec1')">
+        <div class="icon">📐</div>
+        <div class="title">Принципи 3D-моделювання</div>
+        <div class="desc">Основи та підходи</div>
+      </div>
+      <div class="menu-item" onclick="showSection('sec2')">
+        <div class="icon">🖼️</div>
+        <div class="title">Особливості 3D-зображень</div>
+        <div class="desc">Від 2D до 3D</div>
+      </div>
+      <div class="menu-item" onclick="showSection('sec3')">
+        <div class="icon">🌍</div>
+        <div class="title">Сфери застосування</div>
+        <div class="desc">Де використовують 3D</div>
+      </div>
+      <div class="menu-item" onclick="showSection('sec4')">
+        <div class="icon">🧊</div>
+        <div class="title">Основні 3D-елементи</div>
+        <div class="desc">Примітиви та форми</div>
+      </div>
+      <div class="menu-item" onclick="showSection('sec5')">
+        <div class="icon">🔄</div>
+        <div class="title">Перетворення елементів</div>
+        <div class="desc">Рух, обертання, масштаб</div>
+      </div>
+      <div class="menu-item" onclick="showSection('sec6')">
+        <div class="icon">⚙️</div>
+        <div class="title">Властивості 3D-моделей</div>
+        <div class="desc">Параметри та характеристики</div>
+      </div>
+      <div class="menu-item" onclick="showSection('sec7')">
+        <div class="icon">🛠️</div>
+        <div class="title">TinkerCad</div>
+        <div class="desc">Онлайн-середовище</div>
+      </div>
+      <div class="menu-item" onclick="showSection('practice')" style="background:linear-gradient(135deg,#fff8e1,#fff);">
+        <div class="icon">💻</div>
+        <div class="title">Практична робота</div>
+        <div class="desc">3 рівні складності</div>
+      </div>
+      <div class="menu-item" onclick="showSection('test')" style="background:linear-gradient(135deg,#fff8e1,#fff);">
+        <div class="icon">📝</div>
+        <div class="title">Підсумковий тест</div>
+        <div class="desc">10 завдань</div>
+      </div>
+      <div class="menu-item" onclick="showSection('reflection')" style="background:linear-gradient(135deg,#fff8e1,#fff);">
+        <div class="icon">🪞</div>
+        <div class="title">Саморефлексія</div>
+        <div class="desc">Самооцінювання</div>
+      </div>
+      <div class="menu-item" onclick="showSection('results')" style="background:linear-gradient(135deg,#fff8e1,#fff);">
+        <div class="icon">📊</div>
+        <div class="title">Результати та PDF</div>
+        <div class="desc">Зберегти для Classroom</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- РОЗДІЛ 1 -->
+<section id="screen-sec1" class="screen">
+  <button class="back-btn" onclick="showSection('menu')">← До меню</button>
+  <div class="card">
+    <h2>📐 Принципи тривимірного моделювання</h2>
+    <p><b>Тривимірне моделювання</b> — це процес створення математичного представлення об'єкта у трьох вимірах (довжина, ширина, висота) за допомогою спеціального програмного забезпечення.</p>
+    
+    <h3>Основні принципи:</h3>
+    <ul>
+      <li><b>Принцип координатних осей</b> — кожна точка у 3D-просторі має координати (X, Y, Z).</li>
+      <li><b>Принцип примітивів</b> — складні моделі створюються з базових геометричних форм.</li>
+      <li><b>Принцип булевих операцій</b> — об'єднання, віднімання та перетин фігур.</li>
+      <li><b>Принцип ієрархії</b> — моделі мають структуру: група → елементи → грані.</li>
+      <li><b>Принцип параметричності</b> — зміна параметрів автоматично оновлює модель.</li>
+    </ul>
+
+    <div class="svg-wrap">
+      <svg width="280" height="160" viewBox="0 0 280 160">
+        <defs>
+          <linearGradient id="g1" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stop-color="#6a11cb"/>
+            <stop offset="1" stop-color="#f9d423"/>
+          </linearGradient>
+        </defs>
+        <line x1="30" y1="130" x2="250" y2="130" stroke="#6a11cb" stroke-width="2"/>
+        <line x1="30" y1="130" x2="30" y2="20" stroke="#6a11cb" stroke-width="2"/>
+        <line x1="30" y1="130" x2="90" y2="90" stroke="#6a11cb" stroke-width="2"/>
+        <text x="250" y="145" fill="#6a11cb" font-weight="bold">X</text>
+        <text x="15" y="20" fill="#6a11cb" font-weight="bold">Y</text>
+        <text x="95" y="85" fill="#6a11cb" font-weight="bold">Z</text>
+        <polygon points="140,60 200,40 230,70 170,90" fill="url(#g1)" opacity="0.7" stroke="#6a11cb" stroke-width="2"/>
+        <polygon points="140,60 170,90 170,130 140,100" fill="#2575fc" opacity="0.6" stroke="#6a11cb" stroke-width="2"/>
+        <polygon points="170,90 230,70 230,110 170,130" fill="#f9d423" opacity="0.7" stroke="#6a11cb" stroke-width="2"/>
+      </svg>
+      <p style="font-size:0.85rem; color:#666;">Тривимірна система координат X, Y, Z</p>
+    </div>
+
+    <div class="tinker-box">
+      У <b>TinkerCad</b> принципи 3D-моделювання реалізовані через роботу з робочою площиною (Workplane). Кожна фігура має координати X, Y (положення на площині) та Z (висота над площиною). Булеві операції виконуються через вирівнювання (Align) та групування (Group) — об'єднання або вирізання фігур.
+    </div>
+
+    <div class="info-box">
+      <strong>💡 Запам'ятай:</strong> 3D-модель — це цифровий двійник реального об'єкта, який можна обертати, масштабувати та навіть надрукувати на 3D-принтері!
+    </div>
+  </div>
+</section>
+
+<!-- РОЗДІЛ 2 -->
+<section id="screen-sec2" class="screen">
+  <button class="back-btn" onclick="showSection('menu')">← До меню</button>
+  <div class="card">
+    <h2>🖼️ Особливості 3D-зображень</h2>
+    <p><b>3D-зображення</b> — це графічне представлення об'єкта з трьома вимірами, яке дає змогу сприймати глибину, об'єм та просторове розташування.</p>
+
+    <h3>Відмінності від 2D-зображень:</h3>
+    <ul>
+      <li>Наявність третього виміру — глибини (Z).</li>
+      <li>Можливість обертання та огляду з різних ракурсів.</li>
+      <li>Реалістичне освітлення, тіні та текстури.</li>
+      <li>Можливість створення анімацій та інтерактиву.</li>
+      <li>Придатність для 3D-друку та інженерних розрахунків.</li>
+    </ul>
+
+    <div class="svg-wrap">
+      <svg width="300" height="150" viewBox="0 0 300 150">
+        <rect x="20" y="40" width="80" height="80" fill="#f9d423" stroke="#6a11cb" stroke-width="2"/>
+        <text x="60" y="140" text-anchor="middle" font-size="12" fill="#6a11cb" font-weight="bold">2D: квадрат</text>
+        <polygon points="170,30 230,30 260,60 260,120 200,120 170,90" fill="#6a11cb" opacity="0.7" stroke="#2575fc" stroke-width="2"/>
+        <polygon points="170,30 200,10 260,10 230,30" fill="#2575fc" opacity="0.8" stroke="#2575fc" stroke-width="2"/>
+        <polygon points="230,30 260,10 260,70 260,60" fill="#f9d423" opacity="0.8" stroke="#2575fc" stroke-width="2"/>
+        <text x="215" y="140" text-anchor="middle" font-size="12" fill="#6a11cb" font-weight="bold">3D: куб</text>
+      </svg>
+    </div>
+
+    <h3>Типи 3D-графіки:</h3>
+    <ol>
+      <li><b>Каркасна (wireframe)</b> — показує лише ребра моделі.</li>
+      <li><b>Поверхнева (surface)</b> — відображає грані без текстур.</li>
+      <li><b>Твердотільна (solid)</b> — повноцінна модель з об'ємом.</li>
+      <li><b>Фотореалістична</b> — з текстурами, світлом та тінями.</li>
+    </ol>
+
+    <div class="tinker-box">
+      У <b>TinkerCad</b> ви працюєте з <b>твердотільною 3D-графікою</b>. Робоче вікно показує модель у фотореалістичному режимі з можливістю обертання мишкою. Можна перемикатися між режимами перегляду: "Design" (редагування), "Simulate" (анімація) та "Render" (реалістичний вигляд).
+    </div>
+  </div>
+</section>
+
+<!-- РОЗДІЛ 3 -->
+<section id="screen-sec3" class="screen">
+  <button class="back-btn" onclick="showSection('menu')">← До меню</button>
+  <div class="card">
+    <h2>🌍 Сфери застосування 3D-моделювання</h2>
+    <p>3D-моделювання проникло практично в усі сфери людської діяльності. Розглянемо основні з них.</p>
+
+    <div class="svg-wrap">
+      <svg width="320" height="200" viewBox="0 0 320 200">
+        <circle cx="160" cy="100" r="80" fill="url(#g1)" opacity="0.3"/>
+        <g font-size="11" fill="#6a11cb" font-weight="bold" text-anchor="middle">
+          <text x="160" y="40">🎮 Ігри та анімація</text>
+          <text x="260" y="90">🏗️ Архітектура</text>
+          <text x="260" y="130">🏥 Медицина</text>
+          <text x="160" y="180">🎓 Освіта</text>
+          <text x="60" y="130">🚗 Автомобілебудування</text>
+          <text x="60" y="90">🎬 Кіно та VR</text>
+        </g>
+        <text x="160" y="105" text-anchor="middle" font-size="14" fill="#6a11cb" font-weight="bold">3D</text>
+      </svg>
+    </div>
+
+    <h3>Основні сфери:</h3>
+    <ul>
+      <li><b>Архітектура та будівництво</b> — проєктування будівель, інтер'єрів, макетів.</li>
+      <li><b>Медицина</b> — моделі органів, протезів, імплантів.</li>
+      <li><b>Кіно та анімація</b> — створення персонажів та спецефектів.</li>
+      <li><b>Ігрова індустрія</b> — 3D-моделі для відеоігор.</li>
+      <li><b>Машинобудування</b> — деталі, механізми, прототипи.</li>
+      <li><b>Освіта та наука</b> — наочні посібники, моделі молекул.</li>
+      <li><b>Мода та дизайн</b> — одяг, аксесуари, ювелірні вироби.</li>
+      <li><b>3D-друк</b> — створення фізичних об'єктів з цифрових моделей.</li>
+    </ul>
+
+    <div class="tinker-box">
+      У <b>TinkerCad</b> найчастіше створюють моделі для <b>3D-друку</b>, <b>навчальних проєктів</b>, <b>простих механізмів</b> та <b>ігрових фігурок</b>. Серед готових проєктів у бібліотеці TinkerCad є приклади для всіх цих сфер — від архітектурних макетів до моделей молекул.
+    </div>
+
+    <div class="info-box">
+      <strong>🎯 Цікавий факт:</strong> За допомогою 3D-принтерів та TinkerCad учні по всьому світу створюють протези рук для людей, які цього потребують! Це напрямок <b>e-NABLE</b>.
+    </div>
+  </div>
+</section>
+
+<!-- РОЗДІЛ 4 -->
+<section id="screen-sec4" class="screen">
+  <button class="back-btn" onclick="showSection('menu')">← До меню</button>
+  <div class="card">
+    <h2>🧊 Основні тривимірні елементи</h2>
+    <p><b>3D-примітиви</b> — це базові геометричні тіла, з яких будуються складні моделі.</p>
+
+    <h3>Найпоширеніші примітиви:</h3>
+    <div class="svg-wrap">
+      <svg width="340" height="180" viewBox="0 0 340 180">
+        <!-- Куб -->
+        <g transform="translate(20,20)">
+          <polygon points="10,20 50,10 70,30 30,40" fill="#f9d423" stroke="#6a11cb" stroke-width="1.5"/>
+          <polygon points="10,20 30,40 30,70 10,50" fill="#6a11cb" opacity="0.7" stroke="#6a11cb" stroke-width="1.5"/>
+          <polygon points="30,40 70,30 70,60 30,70" fill="#2575fc" opacity="0.7" stroke="#6a11cb" stroke-width="1.5"/>
+          <text x="40" y="95" text-anchor="middle" font-size="11" fill="#6a11cb" font-weight="bold">Куб</text>
+        </g>
+        <!-- Сфера -->
+        <g transform="translate(110,20)">
+          <circle cx="35" cy="40" r="30" fill="url(#g1)" stroke="#6a11cb" stroke-width="1.5"/>
+          <ellipse cx="35" cy="40" rx="30" ry="10" fill="none" stroke="#fff" stroke-width="1" opacity="0.6"/>
+          <text x="35" y="95" text-anchor="middle" font-size="11" fill="#6a11cb" font-weight="bold">Сфера</text>
+        </g>
+        <!-- Циліндр -->
+        <g transform="translate(200,20)">
+          <ellipse cx="35" cy="15" rx="25" ry="8" fill="#f9d423" stroke="#6a11cb" stroke-width="1.5"/>
+          <rect x="10" y="15" width="50" height="50" fill="#6a11cb" opacity="0.6" stroke="#6a11cb" stroke-width="1.5"/>
+          <ellipse cx="35" cy="65" rx="25" ry="8" fill="#2575fc" stroke="#6a11cb" stroke-width="1.5"/>
+          <text x="35" y="95" text-anchor="middle" font-size="11" fill="#6a11cb" font-weight="bold">Циліндр</text>
+        </g>
+        <!-- Конус -->
+        <g transform="translate(280,20)">
+          <polygon points="35,10 10,65 60,65" fill="#6a11cb" opacity="0.7" stroke="#6a11cb" stroke-width="1.5"/>
+          <ellipse cx="35" cy="65" rx="25" ry="8" fill="#f9d423" stroke="#6a11cb" stroke-width="1.5"/>
+          <text x="35" y="95" text-anchor="middle" font-size="11" fill="#6a11cb" font-weight="bold">Конус</text>
+        </g>
+      </svg>
+    </div>
+
+    <h3>Повний список базових елементів:</h3>
+    <ul>
+      <li><b>Паралелепіпед (Box)</b> — основа для більшості моделей.</li>
+      <li><b>Сфера (Sphere)</b> — для округлих форм.</li>
+      <li><b>Циліндр (Cylinder)</b> — для ніг, колон, труб.</li>
+      <li><b>Конус (Cone)</b> — для дахів, воронок.</li>
+      <li><b>Тор (Torus)</b> — кільцеподібна фігура.</li>
+      <li><b>Піраміда (Pyramid)</b> — три- або чотирикутна.</li>
+      <li><b>Кільце (Tube/Roof)</b> — порожнисті циліндри.</li>
+    </ul>
+
+    <div class="tinker-box">
+      У <b>TinkerCad</b> всі примітиви знаходяться у правій панелі <b>"Basic Shapes"</b>. Крім базових, є спеціальні форми: літери, отвори (hole), вигнуті форми, елементи для електроніки (Arduino, мікродвигуни) та навіть фігурки персонажів. Кожну фігуру можна регулювати за розміром через сині маркери.
+    </div>
+
+    <div class="info-box">
+      <strong>🔑 Важливо:</strong> У TinkerCad є фігури двох типів — <b>solid</b> (суцільні) та <b>hole</b> (отвори). Це основа для булевих операцій!
+    </div>
+  </div>
+</section>
+
+<!-- РОЗДІЛ 5 -->
+<section id="screen-sec5" class="screen">
+  <button class="back-btn" onclick="showSection('menu')">← До меню</button>
+  <div class="card">
+    <h2>🔄 Перетворення елементів 3D-моделі</h2>
+    <p>Перетворення (трансформації) — це дії, які змінюють положення, орієнтацію або розмір об'єкта у просторі.</p>
+
+    <h3>Три основні перетворення:</h3>
+    <ol>
+      <li>
+        <b>Переміщення (Translation)</b> — зміна координат об'єкта по осях X, Y, Z.
+        <br>У TinkerCad: перетягування мишкою або введення точних значень у панелі праворуч.
+      </li>
+      <li>
+        <b>Обертання (Rotation)</b> — зміна кута нахилу об'єкта навколо осей.
+        <br>У TinkerCad: чорні стрілки-маркери над фігурою; крок обертання — 15° (або довільний через Shift).
+      </li>
+      <li>
+        <b>Масштабування (Scaling)</b> — зміна розмірів по осях.
+        <br>У TinkerCad: білі кутові маркери; можна зберігати пропорції (кнопка-замок).
+      </li>
+    </ol>
+
+    <div class="svg-wrap">
+      <svg width="300" height="130" viewBox="0 0 300 130">
+        <g transform="translate(20,20)">
+          <rect x="0" y="30" width="40" height="40" fill="#f9d423" stroke="#6a11cb" stroke-width="1.5"/>
+          <line x1="40" y1="50" x2="70" y2="50" stroke="#6a11cb" stroke-width="2" marker-end="url(#arr)"/>
+          <text x="35" y="95" text-anchor="middle" font-size="10" fill="#6a11cb" font-weight="bold">Переміщення</text>
+        </g>
+        <g transform="translate(110,20)">
+          <rect x="10" y="30" width="40" height="40" fill="#6a11cb" opacity="0.7" stroke="#6a11cb" stroke-width="1.5" transform="rotate(30 30 50)"/>
+          <path d="M 55 30 A 20 20 0 0 1 60 55" fill="none" stroke="#6a11cb" stroke-width="2" marker-end="url(#arr)"/>
+          <text x="35" y="95" text-anchor="middle" font-size="10" fill="#6a11cb" font-weight="bold">Обертання</text>
+        </g>
+        <g transform="translate(200,20)">
+          <rect x="10" y="35" width="30" height="30" fill="#f9d423" stroke="#6a11cb" stroke-width="1.5"/>
+          <rect x="5" y="30" width="40" height="40" fill="none" stroke="#6a11cb" stroke-width="1" stroke-dasharray="3,3"/>
+          <text x="30" y="95" text-anchor="middle" font-size="10" fill="#6a11cb" font-weight="bold">Масштабування</text>
+        </g>
+        <defs>
+          <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+            <polygon points="0 0, 10 3, 0 6" fill="#6a11cb"/>
+          </marker>
+        </defs>
+      </svg>
+    </div>
+
+    <h3>Додаткові операції в TinkerCad:</h3>
+    <ul>
+      <li><b>Вирівнювання (Align, L)</b> — точне розміщення кількох фігур.</li>
+      <li><b>Групування (Group, Ctrl+G)</b> — об'єднання фігур в одну.</li>
+      <li><b>Розгрупування (Ungroup, Ctrl+Shift+G)</b> — роз'єднання.</li>
+      <li><b>Дублювання (Ctrl+C, Ctrl+V)</b> — копіювання фігури.</li>
+      <li><b>Підняти/опустити (Ctrl+↑ / Ctrl+↓)</b> — зміна висоти над площиною.</li>
+    </div>
+
+    <div class="tinker-box">
+      У <b>TinkerCad</b> усі перетворення можна виконувати як мишкою, так і через точне введення значень у правій інформаційній панелі (W, H, D — ширина, висота, глибина; X, Y, Z — координати; градуси — обертання). Це особливо важливо для інженерних моделей!
+    </div>
+  </div>
+</section>
+
+<!-- РОЗДІЛ 6 -->
+<section id="screen-sec6" class="screen">
+  <button class="back-btn" onclick="showSection('menu')">← До меню</button>
+  <div class="card">
+    <h2>⚙️ Властивості 3D-моделей</h2>
+    <p>Кожна 3D-модель має набір властивостей, які визначають її вигляд, поведінку та придатність для різних задач.</p>
+
+    <h3>Основні властивості:</h3>
+    <ul>
+      <li><b>Геометричні</b> — розміри, форма, кількість граней/вершин.</li>
+      <li><b>Топологічні</b> — зв'язки між елементами (суміжність, вкладеність).</li>
+      <li><b>Колір та матеріал</b> — візуальне оформлення моделі.</li>
+      <li><b>Текстура</b> — зображення, "натягнуте" на поверхню.</li>
+      <li><b>Точність</b> — кількість полігонів (деталізація).</li>
+      <li><b>Масштаб</b> — реальні розміри в міліметрах чи дюймах.</li>
+      <li><b>Придатність до друку</b> — "маніфолдність" (замкненість поверхні).</li>
+    </ul>
+
+    <h3>Структура 3D-моделі:</h3>
+    <ul>
+      <li><b>Вершини (vertices)</b> — точки у просторі.</li>
+      <li><b>Ребра (edges)</b> — лінії між вершинами.</li>
+      <li><b>Грані (faces/polygons)</b> — плоскі многокутники.</li>
+      <li><b>Полігональна сітка (mesh)</b> — сукупність усіх граней.</li>
+    </ul>
+
+    <div class="svg-wrap">
+      <svg width="260" height="160" viewBox="0 0 260 160">
+        <polygon points="60,30 180,30 210,60 210,120 90,120 60,90" fill="url(#g1)" opacity="0.5" stroke="#6a11cb" stroke-width="2"/>
+        <circle cx="60" cy="30" r="4" fill="#f9d423"/>
+        <circle cx="180" cy="30" r="4" fill="#f9d423"/>
+        <circle cx="210" cy="60" r="4" fill="#f9d423"/>
+        <circle cx="210" cy="120" r="4" fill="#f9d423"/>
+        <circle cx="90" cy="120" r="4" fill="#f9d423"/>
+        <circle cx="60" cy="90" r="4" fill="#f9d423"/>
+        <text x="130" y="150" text-anchor="middle" font-size="11" fill="#6a11cb" font-weight="bold">Вершини • Ребра • Грані</text>
+      </svg>
+    </div>
+
+    <div class="tinker-box">
+      У <b>TinkerCad</b> властивості моделі відображаються у правій панелі при виборі фігури. Ви бачите точні розміри (W, H, D у мм), координати та кути повороту. Колір змінюється у меню "Color". Перед експортом для 3D-друку TinkerCad автоматично перевіряє модель на "маніфолдність" — чи є вона замкненою та придатною до друку.
+    </div>
+
+    <div class="info-box">
+      <strong>📏 Порада:</strong> Завжди перевіряйте масштаб моделі перед експортом! Для 3D-друку розміри в TinkerCad вказуються в міліметрах.
+    </div>
+  </div>
+</section>
+
+<!-- РОЗДІЛ 7 -->
+<section id="screen-sec7" class="screen">
+  <button class="back-btn" onclick="showSection('menu')">← До меню</button>
+  <div class="card">
+    <h2>🛠️ TinkerCad — онлайн-середовище 3D-моделювання</h2>
+    <p><b>Autodesk TinkerCad</b> — безкоштовний веб-сервіс для 3D-моделювання, електроніки та програмування, створений спеціально для початківців та освіти.</p>
+
+    <h3>Переваги TinkerCad:</h3>
+    <ul>
+      <li>✅ Працює у браузері — не потребує встановлення.</li>
+      <li>✅ Простий та інтуїтивний інтерфейс.</li>
+      <li>✅ Хмарне збереження — доступ з будь-якого пристрою.</li>
+      <li>✅ Вбудовані уроки та довідка.</li>
+      <li>✅ Спільнота та обмін моделями.</li>
+      <li>✅ Експорт у STL, OBJ, SVG для 3D-друку.</li>
+    </ul>
+
+    <h3>Основні режими TinkerCad:</h3>
+    <ol>
+      <li><b>3D Designs</b> — тривимірне моделювання.</li>
+      <li><b>Circuits</b> — віртуальна електроніка (Arduino).</li>
+      <li><b>Codeblocks</b> — блочне програмування для 3D.</li>
+    </ol>
+
+    <h3>Інтерфейс 3D-редактора:</h3>
+    <ul>
+      <li><b>Робоча площина (Workplane)</b> — сітка для розміщення фігур.</li>
+      <li><b>Панель фігур (праворуч)</b> — Basic Shapes, Generators, All.</li>
+      <li><b>Панель інструментів (зверху)</b> — вирівнювання, дублювання, група.</li>
+      <li><b>Інформаційна панель (праворуч знизу)</b> — координати, розміри.</li>
+      <li><b>Навігація</b> — обертання виду мишкою, коліщатко — масштаб.</li>
+    </ul>
+
+    <h3>Гарячі клавіші:</h3>
+    <ul>
+      <li><b>D</b> — дублювати (Drop)</li>
+      <li><b>L</b> — вирівняти (Align)</li>
+      <li><b>M</b> — дзеркально відобразити (Mirror)</li>
+      <li><b>R</b> — повернути на 90°</li>
+      <li><b>Ctrl+G</b> — згрупувати</li>
+      <li><b>Ctrl+Shift+G</b> — розгрупувати</li>
+      <li><b>Ctrl+Z</b> — скасувати дію</li>
+    </ul>
+
+    <div class="tinker-box">
+      Щоб розпочати роботу в <b>TinkerCad</b>: зареєструйтесь на <i>tinkercad.com</i>, створіть акаунт (для учнів — через клас вчителя), натисніть "+ Create" → "3D Design". Ваш перший проєкт готовий до редагування!
+    </div>
+
+    <div class="info-box">
+      <strong>🎓 Порада від вчителя:</strong> Обов'язково пройдіть вбудовані уроки TinkerCad — вони навчать вас усім основам за 15 хвилин!
+    </div>
+  </div>
+</section>
+
+<!-- ПРАКТИЧНА РОБОТА -->
+<section id="screen-practice" class="screen">
+  <button class="back-btn" onclick="showSection('menu')">← До меню</button>
+  <div class="card">
+    <h2>💻 Комплексна практична робота</h2>
+    <p>Оберіть рівень складності відповідно до ваших можливостей. Усі завдання виконуються у TinkerCad.</p>
+
+    <div class="level-btns">
+      <div class="level-btn active" onclick="setLevel('beginner', this)">🌱 Початковий</div>
+      <div class="level-btn" onclick="setLevel('medium', this)">🌿 Середній</div>
+      <div class="level-btn" onclick="setLevel('high', this)">🌳 Високий</div>
+    </div>
+
+    <div id="practice-content">
+      <div id="level-beginner">
+        <h3>🌱 Початковий рівень — "Моя перша модель"</h3>
+        <p><b>Завдання:</b> Створити просту модель <b>"Сніговик"</b>.</p>
+        <ol>
+          <li>Додайте 3 сфери різного розміру (тіло, голова, найменша — шапка).</li>
+          <li>Розмістіть їх вертикально одну над одною (використайте Ctrl+↑).</li>
+          <li>Вирівняйте по центру (інструмент Align — L).</li>
+          <li>Додайте циліндри-руки та конус-ніс.</li>
+          <li>Змініть колір кожної частини.</li>
+          <li>Збережіть проєкт під назвою "Сніговик_Прізвище".</li>
+        </ol>
+        <div class="tinker-box">
+          Застосовані операції: додавання примітивів, масштабування, переміщення по Z, вирівнювання, зміна кольору.
+        </div>
+      </div>
+      <div id="level-medium" style="display:none;">
+        <h3>🌿 Середній рівень — "Будинок мрії"</h3>
+        <p><b>Завдання:</b> Створити модель <b>житлового будинку</b>.</p>
+        <ol>
+          <li>Створіть основу будинку — паралелепіпед (стіни).</li>
+          <li>Додайте дах — використовуйте Roof або Pyramid.</li>
+          <li>Виріжте вікна та двері (створіть "hole"-фігури, вирівняйте та згрупуйте).</li>
+          <li>Додайте трубу, ґанок, паркан навколо.</li>
+          <li>Розмістіть дерево з циліндра (стовбур) та сфери (крона).</li>
+          <li>Застосуйте різні кольори для елементів.</li>
+          <li>Збережіть проєкт "Будинок_Прізвище".</li>
+        </ol>
+        <div class="tinker-box">
+          Застосовані операції: булеві операції (Solid + Hole), групування, складне розміщення, робота з дахом.
+        </div>
+      </div>
+      <div id="level-high" style="display:none;">
+        <h3>🌳 Високий рівень — "Замок лицаря"</h3>
+        <p><b>Завдання:</b> Створити детальну модель <b>середньовічного замку</b>.</p>
+        <ol>
+          <li>Спроєктуйте план замку: головна вежа, 4 кутові вежі, стіни, ворота.</li>
+          <li>Використайте генератор "Castle" або створіть власну структуру з примітивів.</li>
+          <li>Застосуйте булеві операції для вікон, бійниць, воріт.</li>
+          <li>Додайте підйомний міст, ров з водою (прозора блакитна площина).</li>
+          <li>Створіть прапори на вежах (тонкі циліндри + прямокутники).</li>
+          <li>Додайте ландшафт: пагорби, дерева, дорогу.</li>
+          <li>Експортуйте модель у STL та надішліть вчителеві.</li>
+        </ol>
+        <div class="tinker-box">
+          Застосовані операції: складна композиція, Generators, багаторазове групування, робота з ландшафтом, експорт STL.
+        </div>
+      </div>
+    </div>
+
+    <label>Посилання на ваш проєкт у TinkerCad (необов'язково):</label>
+    <input type="text" id="practiceLink" placeholder="https://tinkercad.com/things/...">
+    <label>Коментар до виконаної роботи:</label>
+    <textarea id="practiceComment" rows="3" placeholder="Що вдалося? Що було найцікавішим?"></textarea>
+    <button class="btn" onclick="savePractice()">💾 Зберегти результати</button>
+  </div>
+</section>
+
+<!-- ПІДСУМКОВИЙ ТЕСТ -->
+<section id="screen-test" class="screen">
+  <button class="back-btn" onclick="showSection('menu')">← До меню</button>
+  <div class="card">
+    <h2>📝 Підсумковий тест (10 завдань)</h2>
+    <p>Максимальна кількість балів: <b>12</b>. Час виконання — необмежений.</p>
+
+    <form id="testForm">
+      <!-- Завдання 1-3: одна відповідь -->
+      <div class="question" data-type="single" data-points="0.5" data-correct="b">
+        <div class="q-title">1. (0,5 б) Що таке 3D-модель?</div>
+        <label class="option"><input type="radio" name="q1" value="a"> Плоске зображення з тінями</label>
+        <label class="option"><input type="radio" name="q1" value="b"> Математичне представлення об'єкта у трьох вимірах</label>
+        <label class="option"><input type="radio" name="q1" value="c"> Фотографія об'єкта з трьох ракурсів</label>
+        <label class="option"><input type="radio" name="q1" value="d"> Креслення у трьох проєкціях</label>
+      </div>
+
+      <div class="question" data-type="single" data-points="0.5" data-correct="c">
+        <div class="q-title">2. (0,5 б) Яка основна операція в TinkerCad для об'єднання фігур?</div>
+        <label class="option"><input type="radio" name="q2" value="a"> Copy</label>
+        <label class="option"><input type="radio" name="q2" value="b"> Align</label>
+        <label class="option"><input type="radio" name="q2" value="c"> Group</label>
+        <label class="option"><input type="radio" name="q2" value="d"> Rotate</label>
+      </div>
+
+      <div class="question" data-type="single" data-points="0.5" data-correct="a">
+        <div class="q-title">3. (0,5 б) Який формат файлу найчастіше використовують для 3D-друку?</div>
+        <label class="option"><input type="radio" name="q3" value="a"> STL</label>
+        <label class="option"><input type="radio" name="q3" value="b"> JPG</label>
+        <label class="option"><input type="radio" name="q3" value="c"> DOCX</label>
+        <label class="option"><input type="radio" name="q3" value="d"> MP3</label>
+      </div>
+
+      <!-- Завдання 4-7: множинний вибір -->
+      <div class="question" data-type="multi" data-points="1.5" data-correct="a,b,c">
+        <div class="q-title">4. (1,5 б) Які основні перетворення 3D-об'єктів? (оберіть УСІ правильні)</div>
+        <label class="option"><input type="checkbox" name="q4" value="a"> Переміщення (Translation)</label>
+        <label class="option"><input type="checkbox" name="q4" value="b"> Обертання (Rotation)</label>
+        <label class="option"><input type="checkbox" name="q4" value="c"> Масштабування (Scaling)</label>
+        <label class="option"><input type="checkbox" name="q4" value="d"> Фарбування (Painting)</label>
+      </div>
+
+      <div class="question" data-type="multi" data-points="1.5" data-correct="a,b,c,d">
+        <div class="q-title">5. (1,5 б) Сфери застосування 3D-моделювання: (оберіть УСІ правильні)</div>
+        <label class="option"><input type="checkbox" name="q5" value="a"> Архітектура</label>
+        <label class="option"><input type="checkbox" name="q5" value="b"> Медицина</label>
+        <label class="option"><input type="checkbox" name="q5" value="c"> Кіно та ігри</label>
+        <label class="option"><input type="checkbox" name="q5" value="d"> Машинобудування</label>
+      </div>
+
+      <div class="question" data-type="multi" data-points="1.5" data-correct="a,b,c">
+        <div class="q-title">6. (1,5 б) Які примітиви є в TinkerCad? (оберіть УСІ правильні)</div>
+        <label class="option"><input type="checkbox" name="q6" value="a"> Куб (Box)</label>
+        <label class="option"><input type="checkbox" name="q6" value="b"> Сфера (Sphere)</label>
+        <label class="option"><input type="checkbox" name="q6" value="c"> Циліндр (Cylinder)</label>
+        <label class="option"><input type="checkbox" name="q6" value="d"> Фрактал (Fractal)</label>
+      </div>
+
+      <div class="question" data-type="multi" data-points="1.5" data-correct="a,b,d">
+        <div class="q-title">7. (1,5 б) Властивості 3D-моделей: (оберіть УСІ правильні)</div>
+        <label class="option"><input type="checkbox" name="q7" value="a"> Розміри та форма</label>
+        <label class="option"><input type="checkbox" name="q7" value="b"> Колір та матеріал</label>
+        <label class="option"><input type="checkbox" name="q7" value="c"> Вага у грамах</label>
+        <label class="option"><input type="checkbox" name="q7" value="d"> Кількість полігонів</label>
+      </div>
+
+      <!-- Завдання 8-10: відповідності -->
+      <div class="question" data-type="match" data-points="1.5" data-correct="1-b,2-c,3-a">
+        <div class="q-title">8. (1,5 б) Встановіть відповідність між терміном та визначенням:</div>
+        <div class="match-grid">
+          <div class="match-col">
+            <div class="match-item term">1. Примітив</div>
+            <div class="match-item term">2. Полігон</div>
+            <div class="match-item term">3. Текстура</div>
+          </div>
+          <div class="match-col">
+            <select class="match-select" data-match="1">
+              <option value="">-- оберіть --</option>
+              <option value="a">Зображення на поверхні моделі</option>
+              <option value="b">Базова геометрична форма</option>
+              <option value="c">Плоский многокутник, грань моделі</option>
+            </select>
+            <select class="match-select" data-match="2">
+              <option value="">-- оберіть --</option>
+              <option value="a">Зображення на поверхні моделі</option>
+              <option value="b">Базова геометрична форма</option>
+              <option value="c">Плоский многокутник, грань моделі</option>
+            </select>
+            <select class="match-select" data-match="3">
+              <option value="">-- оберіть --</option>
+              <option value="a">Зображення на поверхні моделі</option>
+              <option value="b">Базова геометрична форма</option>
+              <option value="c">Плоский многокутник, грань моделі</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="question" data-type="match" data-points="1.5" data-correct="1-b,2-a,3-c">
+        <div class="q-title">9. (1,5 б) Встановіть відповідність між інструментом TinkerCad та його призначенням:</div>
+        <div class="match-grid">
+          <div class="match-col">
+            <div class="match-item term">1. Align (L)</div>
+            <div class="match-item term">2. Group (Ctrl+G)</div>
+            <div class="match-item term">3. Hole (отвір)</div>
+          </div>
+          <div class="match-col">
+            <select class="match-select" data-match="1">
+              <option value="">-- оберіть --</option>
+              <option value="a">Об'єднання фігур в одну</option>
+              <option value="b">Точне вирівнювання об'єктів</option>
+              <option value="c">Вирізання частини моделі</option>
+            </select>
+            <select class="match-select" data-match="2">
+              <option value="">-- оберіть --</option>
+              <option value="a">Об'єднання фігур в одну</option>
+              <option value="b">Точне вирівнювання об'єктів</option>
+              <option value="c">Вирізання частини моделі</option>
+            </select>
+            <select class="match-select" data-match="3">
+              <option value="">-- оберіть --</option>
+              <option value="a">Об'єднання фігур в одну</option>
+              <option value="b">Точне вирівнювання об'єктів</option>
+              <option value="c">Вирізання частини моделі</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="question" data-type="match" data-points="1.5" data-correct="1-c,2-a,3-b">
+        <div class="q-title">10. (1,5 б) Встановіть відповідність між сферою та прикладом застосування:</div>
+        <div class="match-grid">
+          <div class="match-col">
+            <div class="match-item term">1. Медицина</div>
+            <div class="match-item term">2. Архітектура</div>
+            <div class="match-item term">3. Ігрова індустрія</div>
+          </div>
+          <div class="match-col">
+            <select class="match-select" data-match="1">
+              <option value="">-- оберіть --</option>
+              <option value="a">Макет будинку</option>
+              <option value="b">Персонаж гри</option>
+              <option value="c">Модель протеза</option>
+            </select>
+            <select class="match-select" data-match="2">
+              <option value="">-- оберіть --</option>
+              <option value="a">Макет будинку</option>
+              <option value="b">Персонаж гри</option>
+              <option value="c">Модель протеза</option>
+            </select>
+            <select class="match-select" data-match="3">
+              <option value="">-- оберіть --</option>
+              <option value="a">Макет будинку</option>
+              <option value="b">Персонаж гри</option>
+              <option value="c">Модель протеза</option>
+            </select>
+          </div>
+        </div>
+      </div>
+    </form>
+
+    <button class="btn" onclick="checkTest()">✅ Перевірити тест</button>
+    <div id="testResult" style="margin-top:16px;"></div>
+  </div>
+</section>
+
+<!-- САМОРЕФЛЕКСІЯ -->
+<section id="screen-reflection" class="screen">
+  <button class="back-btn" onclick="showSection('menu')">← До меню</button>
+  <div class="card">
+    <h2>🪞 Саморефлексія та самооцінювання</h2>
+    <p>Подумайте над своїм досвідом та дайте розгорнуті відповіді.</p>
+
+    <label>🌟 Назви проєктів у TinkerCad, які були для тебе найбільш цікавими:</label>
+    <textarea id="refInteresting" rows="3" placeholder="Напр.: Сніговик, Будинок мрії, Замок лицаря..."></textarea>
+
+    <label>🤔 Назва проєкту, під час виконання якого виникли найбільші труднощі:</label>
+    <input type="text" id="refDifficult" placeholder="Назва проєкту">
+
+    <label>📝 Розгорнуте пояснення труднощів (що саме було складним, як ти їх подолав/ла):</label>
+    <textarea id="refExplanation" rows="5" placeholder="Детально опиши свої труднощі та шляхи їх подолання..."></textarea>
+
+    <label>⭐ Оціни власні знання та вміння (1-12 балів):</label>
+    <select id="refSelfGrade">
+      <option value="">-- оберіть --</option>
+      <option>1-3 — потрібно повторити</option>
+      <option>4-6 — базовий рівень</option>
+      <option>7-9 — достатній рівень</option>
+      <option>10-12 — високий рівень</option>
+    </select>
+
+    <label>💬 Твої враження від теми (необов'язково):</label>
+    <textarea id="refImpressions" rows="3" placeholder="Що сподобалось? Що хотів/ла б дізнатися додатково?"></textarea>
+
+    <button class="btn" onclick="saveReflection()">💾 Зберегти саморефлексію</button>
+  </div>
+</section>
+
+<!-- РЕЗУЛЬТАТИ -->
+<section id="screen-results" class="screen">
+  <button class="back-btn" onclick="showSection('menu')">← До меню</button>
+  <div class="card">
+    <h2>📊 Твої результати</h2>
+    <div id="resultsContent"></div>
+    <button class="btn btn-yellow" onclick="generatePDF()">📥 Завантажити PDF для Classroom</button>
+    <button class="btn" onclick="showSection('menu')">🏠 Повернутись до меню</button>
+  </div>
+</section>
+
+</main>
+
+<!-- Прихована зона для PDF -->
+<div id="pdfArea"></div>
+
+<script>
+// ========== ДАНІ ==========
+let studentData = {
+  name: '', class: '',
+  practice: { level:'', link:'', comment:'' },
+  test: { score:0, details:[] },
+  reflection: { interesting:'', difficult:'', explanation:'', selfGrade:'', impressions:'' }
+};
+
+// ========== НАВІГАЦІЯ ==========
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+  window.scrollTo(0,0);
+}
+function showSection(id){ showScreen(id); }
+
+function startApp(){
+  const name = document.getElementById('studentName').value.trim();
+  const cls = document.getElementById('studentClass').value.trim();
+  if(!name || !cls){ alert('Будь ласка, заповніть обидва поля!'); return; }
+  studentData.name = name;
+  studentData.class = cls;
+  document.getElementById('studentBadge').innerHTML = 
+    `👤 ${name} | 🎓 Клас: ${cls}`;
+  saveToStorage();
+  showScreen('menu');
+  updateProgress();
+}
+
+// ========== ПРАКТИЧНА РОБОТА ==========
+function setLevel(level, btn){
+  document.querySelectorAll('.level-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('level-beginner').style.display = level==='beginner'?'block':'none';
+  document.getElementById('level-medium').style.display = level==='medium'?'block':'none';
+  document.getElementById('level-high').style.display = level==='high'?'block':'none';
+  studentData.practice.level = level;
+  saveToStorage();
+}
+function savePractice(){
+  studentData.practice.link = document.getElementById('practiceLink').value;
+  studentData.practice.comment = document.getElementById('practiceComment').value;
+  saveToStorage();
+  alert('✅ Результати практичної роботи збережено!');
+  updateProgress();
+}
+
+// ========== ТЕСТ ==========
+document.addEventListener('change', function(e){
+  if(e.target.closest('.option')){
+    const opt = e.target.closest('.option');
+    const q = opt.closest('.question');
+    if(q.dataset.type==='single'){
+      q.querySelectorAll('.option').forEach(o=>o.classList.remove('selected'));
+      opt.classList.add('selected');
+    } else if(q.dataset.type==='multi'){
+      opt.classList.toggle('selected', e.target.checked);
+    }
+  }
+});
+
+function checkTest(){
+  let total = 0;
+  const details = [];
+  document.querySelectorAll('.question').forEach((q,i)=>{
+    const type = q.dataset.type;
+    const correct = q.dataset.correct;
+    const points = parseFloat(q.dataset.points);
+    let earned = 0;
+    let userAns = '';
+
+    if(type==='single'){
+      const sel = q.querySelector('input[type=radio]:checked');
+      userAns = sel ? sel.value : '';
+      if(userAns===correct) earned = points;
+      // Підсвітка
+      q.querySelectorAll('.option').forEach(o=>{
+        const inp = o.querySelector('input');
+        o.classList.remove('correct','wrong');
+        if(inp.value===correct) o.classList.add('correct');
+        else if(inp.checked && inp.value!==correct) o.classList.add('wrong');
+      });
+    }
+    else if(type==='multi'){
+      const checked = [...q.querySelectorAll('input[type=checkbox]:checked')].map(i=>i.value).sort().join(',');
+      userAns = checked;
+      if(checked===correct.split(',').sort().join(',')) earned = points;
+      q.querySelectorAll('.option').forEach(o=>{
+        const inp = o.querySelector('input');
+        o.classList.remove('correct','wrong');
+        if(correct.split(',').includes(inp.value)) o.classList.add('correct');
+        else if(inp.checked) o.classList.add('wrong');
+      });
+    }
+    else if(type==='match'){
+      const selects = q.querySelectorAll('.match-select');
+      const userPairs = [...selects].map(s=>s.dataset.match+'-'+s.value).filter(p=>p.endsWith('-')===false);
+      userAns = userPairs.join('; ');
+      const correctPairs = correct.split(',');
+      let correctCount = 0;
+      correctPairs.forEach(cp=>{
+        if(userPairs.includes(cp)) correctCount++;
+      });
+      earned = (correctCount/correctPairs.length)*points;
+    }
+
+    total += earned;
+    details.push({ num:i+1, type, earned, max:points, user:userAns, correct });
+  });
+
+  studentData.test.score = Math.round(total*100)/100;
+  studentData.test.details = details;
+  saveToStorage();
+
+  const resBox = document.getElementById('testResult');
+  const percent = Math.round((total/12)*100);
+  let message = '';
+  if(percent>=90) message = '🏆 Чудово! Ти — майстер 3D-моделювання!';
+  else if(percent>=70) message = '👍 Добре! Ще трохи практики — і буде ідеально!';
+  else if(percent>=50) message = '📚 Непогано, але варто повторити теорію.';
+  else message = '💪 Потрібно переглянути розділи посібника ще раз.';
+
+  resBox.innerHTML = `
+    <div class="result-box">
+      <div>Твій результат:</div>
+      <div class="score">${total} / 12</div>
+      <div>${percent}%</div>
+      <div style="margin-top:10px;">${message}</div>
+    </div>
+    <details style="margin-top:12px;">
+      <summary style="cursor:pointer; color:var(--violet1); font-weight:600;">📋 Детальні результати по завданнях</summary>
+      <div style="margin-top:10px; font-size:0.9rem;">
+        ${details.map(d=>`<p>Завдання ${d.num}: <b>${d.earned}/${d.max} б</b> | Твоя відповідь: ${d.user||'—'} | Правильна: ${d.correct}</p>`).join('')}
+      </div>
+    </details>
+  `;
+  updateProgress();
+}
+
+// ========== САМОРЕФЛЕКСІЯ ==========
+function saveReflection(){
+  studentData.reflection.interesting = document.getElementById('refInteresting').value;
+  studentData.reflection.difficult = document.getElementById('refDifficult').value;
+  studentData.reflection.explanation = document.getElementById('refExplanation').value;
+  studentData.reflection.selfGrade = document.getElementById('refSelfGrade').value;
+  studentData.reflection.impressions = document.getElementById('refImpressions').value;
+  saveToStorage();
+  alert('✅ Саморефлексію збережено!');
+  updateProgress();
+}
+
+// ========== РЕЗУЛЬТАТИ + PDF ==========
+function showResults(){
+  const rc = document.getElementById('resultsContent');
+  rc.innerHTML = `
+    <div class="student-info">
+      👤 ${studentData.name} | 🎓 ${studentData.class}<br>
+      📅 ${new Date().toLocaleDateString('uk-UA')}
+    </div>
+    <h3>📌 Практична робота</h3>
+    <p><b>Рівень:</b> ${levelName(studentData.practice.level)}</p>
+    <p><b>Посилання:</b> ${studentData.practice.link||'—'}</p>
+    <p><b>Коментар:</b> ${studentData.practice.comment||'—'}</p>
+    <h3>📝 Тест</h3>
+    <div class="result-box">
+      <div class="score">${studentData.test.score||0} / 12</div>
+      <div>балів</div>
+    </div>
+    <h3>🪞 Саморефлексія</h3>
+    <p><b>Цікаві проєкти:</b> ${studentData.reflection.interesting||'—'}</p>
+    <p><b>Труднощі:</b> ${studentData.reflection.difficult||'—'}</p>
+    <p><b>Пояснення:</b> ${studentData.reflection.explanation||'—'}</p>
+    <p><b>Самооцінка:</b> ${studentData.reflection.selfGrade||'—'}</p>
+    <p><b>Враження:</b> ${studentData.reflection.impressions||'—'}</p>
+  `;
+}
+
+function levelName(l){
+  return {beginner:'🌱 Початковий', medium:'🌿 Середній', high:'🌳 Високий'}[l] || '—';
+}
+
+function generatePDF(){
+  showResults();
+  const pdfArea = document.getElementById('pdfArea');
+  pdfArea.style.display='block';
+  pdfArea.innerHTML = `
+    <div class="print-section" id="pdfContent">
+      <h1 style="text-align:center; color:#6a11cb;">9 НУШ: Тривимірна графіка та 3D-моделювання в TinkerCad</h1>
+      <p style="text-align:center; font-style:italic;">Вчитель інформатики Потапова Ж.В.</p>
+      <hr>
+      <h2>👤 Учень/учениця</h2>
+      <p><b>ПІБ:</b> ${studentData.name}</p>
+      <p><b>Клас:</b> ${studentData.class}</p>
+      <p><b>Дата:</b> ${new Date().toLocaleDateString('uk-UA')}</p>
+      
+      <h2>💻 Практична робота</h2>
+      <p><b>Рівень:</b> ${levelName(studentData.practice.level)}</p>
+      <p><b>Посилання на проєкт:</b> ${studentData.practice.link||'—'}</p>
+      <p><b>Коментар:</b> ${studentData.practice.comment||'—'}</p>
+      
+      <h2>📝 Підсумковий тест</h2>
+      <p><b>Результат:</b> ${studentData.test.score||0} / 12 балів</p>
+      <p><b>Деталізація:</b></p>
+      <ul>
+        ${(studentData.test.details||[]).map(d=>`<li>Завдання ${d.num}: ${d.earned}/${d.max} б</li>`).join('')}
+      </ul>
+      
+      <h2>🪞 Саморефлексія</h2>
+      <p><b>Найцікавіші проєкти:</b><br>${studentData.reflection.interesting||'—'}</p>
+      <p><b>Проєкт із труднощами:</b><br>${studentData.reflection.difficult||'—'}</p>
+      <p><b>Пояснення труднощів:</b><br>${studentData.reflection.explanation||'—'}</p>
+      <p><b>Самооцінка:</b> ${studentData.reflection.selfGrade||'—'}</p>
+      <p><b>Враження:</b><br>${studentData.reflection.impressions||'—'}</p>
+      
+      <hr>
+      <p style="text-align:center; font-size:0.85rem; color:#666;">
+        Згенеровано автоматично з електронного посібника<br>
+        ${new Date().toLocaleString('uk-UA')}
+      </p>
+    </div>
+  `;
+
+  html2canvas(document.getElementById('pdfContent'), { scale:2, backgroundColor:'#fff' }).then(canvas=>{
+    const { jsPDF } = window.jspdf;
+    const pdf = new jsPDF('p','mm','a4');
+    const imgData = canvas.toDataURL('image/png');
+    const pdfWidth = pdf.internal.pageSize.getWidth();
+    const pdfHeight = (canvas.height * pdfWidth) / canvas.width;
+    pdf.addImage(imgData, 'PNG', 0, 0, pdfWidth, pdfHeight);
+    const fileName = `TinkerCad_${studentData.name.replace(/\s+/g,'_')}_${studentData.class}.pdf`;
+    pdf.save(fileName);
+    pdfArea.style.display='none';
+  }).catch(err=>{
+    alert('Помилка генерації PDF: '+err.message);
+    pdfArea.style.display='none';
+  });
+}
+
+// ========== ПРОГРЕС ==========
+function updateProgress(){
+  let done = 0, total = 4;
+  if(studentData.practice.level) done++;
+  if(studentData.test.score>0) done++;
+  if(studentData.reflection.interesting) done++;
+  if(studentData.reflection.difficult) done++;
+  const pct = Math.round((done/total)*100);
+  const fill = document.getElementById('progressFill');
+  if(fill) fill.style.width = pct+'%';
+}
+
+// ========== ЗБЕРЕЖЕННЯ ==========
+function saveToStorage(){
+  try{ localStorage.setItem('tinkercad_data', JSON.stringify(studentData)); }catch(e){}
+}
+function loadFromStorage(){
+  try{
+    const d = localStorage.getItem('tinkercad_data');
+    if(d){
+      studentData = JSON.parse(d);
+      if(studentData.name){
+        document.getElementById('studentName').value = studentData.name;
+        document.getElementById('studentClass').value = studentData.class;
+        document.getElementById('studentBadge').innerHTML = `👤 ${studentData.name} | 🎓 Клас: ${studentData.class}`;
+        if(studentData.practice.link) document.getElementById('practiceLink').value = studentData.practice.link;
+        if(studentData.practice.comment) document.getElementById('practiceComment').value = studentData.practice.comment;
+        if(studentData.reflection.interesting) document.getElementById('refInteresting').value = studentData.reflection.interesting;
+        if(studentData.reflection.difficult) document.getElementById('refDifficult').value = studentData.reflection.difficult;
+        if(studentData.reflection.explanation) document.getElementById('refExplanation').value = studentData.reflection.explanation;
+        if(studentData.reflection.selfGrade) document.getElementById('refSelfGrade').value = studentData.reflection.selfGrade;
+        if(studentData.reflection.impressions) document.getElementById('refImpressions').value = studentData.reflection.impressions;
+      }
+    }
+  }catch(e){}
+}
+
+// Автоматичне відображення результатів при переході
+const origShowSection = showSection;
+showSection = function(id){
+  if(id==='results') showResults();
+  origShowSection(id);
+  updateProgress();
+};
+
+// Ініціалізація
+loadFromStorage();
+updateProgress();
+</script>
+
+</body>
+</html>
